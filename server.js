@@ -29,7 +29,7 @@ app.use(express.static(__dirname));
 
 // ═══ 主页 ═══
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'offerly.html'));
+  res.sendFile(path.join(__dirname, 'offercoming.html'));
 });
 
 // ═══ API: 获取岗位列表 ═══
@@ -123,6 +123,44 @@ app.get('/api/stats', (req, res) => {
     directions,
     updatedAt: getCacheTime()
   });
+});
+
+// ═══ CSV 导入 ═══
+app.post('/api/import', (req, res) => {
+  try {
+    const { jobs } = req.body;
+    if (!jobs || !Array.isArray(jobs)) return res.status(400).json({ success: false, error: '格式错误，需要 jobs 数组' });
+
+    // 读取现有数据
+    let existing = [];
+    try {
+      if (fs.existsSync(CACHE_FILE)) {
+        const raw = fs.readFileSync(CACHE_FILE, 'utf8');
+        const data = JSON.parse(raw);
+        existing = data.jobs || [];
+      }
+    } catch (e) {}
+
+    // 合并（用 key 去重）
+    const existingKeys = new Set(existing.map(j => j.key));
+    let added = 0;
+    jobs.forEach((j, i) => {
+      j.key = j.key || `import_${Date.now()}_${i}`;
+      if (!existingKeys.has(j.key)) {
+        j.src = j.src || '用户导入';
+        j.fresh = { t: 'f', time: '刚刚导入' };
+        j.region = j.region || 'domestic';
+        existing.push(j);
+        existingKeys.add(j.key);
+        added++;
+      }
+    });
+
+    fs.writeFileSync(CACHE_FILE, JSON.stringify({ jobs: existing, total: existing.length, updatedAt: new Date().toISOString(), source: 'adzuna+import' }));
+    res.json({ success: true, added, total: existing.length });
+  } catch (e) {
+    res.status(500).json({ success: false, error: e.message });
+  }
 });
 
 // ═══ 404 ═══

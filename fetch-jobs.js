@@ -190,28 +190,28 @@ async function fetchAndSave() {
 
   // 1. 尝试 Adzuna API
   if (ADZUNA_ID && ADZUNA_KEY) {
-    try {
-      // 中国市场
-      const cn = await fetchAdzuna('cn', 1);
-      allJobs = allJobs.concat(cn);
-      console.log(`  ✅ Adzuna 中国市场: ${cn.length} 个岗位`);
-    } catch (e) {
-      console.log(`  ⚠️ Adzuna 中国市场: ${e.message}`);
+    // 多国并行拉取
+    var countries=[
+      {code:'gb',name:'英国',pages:2},
+      {code:'us',name:'美国',pages:2},
+      {code:'sg',name:'新加坡',pages:1},
+      {code:'au',name:'澳洲',pages:1},
+      {code:'ca',name:'加拿大',pages:1},
+      {code:'in',name:'印度',pages:1},
+      {code:'za',name:'南非',pages:1},
+    ];
+    for(var ci=0;ci<countries.length;ci++){
+      var c=countries[ci];
+      for(var p=1;p<=c.pages;p++){
+        try{
+          var result=await fetchAdzuna(c.code,p);
+          if(result.length>0){
+            allJobs=allJobs.concat(result);
+            console.log('  ✅ Adzuna '+c.name+' 第'+p+'页: '+result.length+' 个岗位');
+          }else{break;}
+        }catch(e){console.log('  ⚠️ Adzuna '+c.name+': '+e.message);break;}
+      }
     }
-    try {
-      // 英国市场
-      const uk = await fetchAdzuna('gb', 1);
-      allJobs = allJobs.concat(uk);
-      console.log(`  ✅ Adzuna 英国市场: ${uk.length} 个岗位`);
-    } catch (e) {
-      console.log(`  ⚠️ Adzuna 英国市场: ${e.message}`);
-    }
-    try {
-      // 新加坡
-      const sg = await fetchAdzuna('sg', 1);
-      allJobs = allJobs.concat(sg);
-      console.log(`  ✅ Adzuna 新加坡: ${sg.length} 个岗位`);
-    } catch (e) {}
   } else {
     console.log('  💡 Adzuna 未配置。注册免费 API 密钥后可获取真实岗位：');
     console.log('     https://developer.adzuna.com/');
