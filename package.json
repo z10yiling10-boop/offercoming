@@ -1,0 +1,16 @@
+{
+  "name": "offercoming",
+  "version": "2.0.0",
+  "description": "智能求职助手 - 每日自动更新真实岗位",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "fetch": "node fetch-jobs.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "node-fetch": "^2.7.0",
+    "cors": "^2.8.5"
+  }
+}
